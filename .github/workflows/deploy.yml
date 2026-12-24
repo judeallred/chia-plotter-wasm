@@ -73,17 +73,18 @@ jobs:
           headers=$(curl -fsSI https://xch.nyc/plotter/)
           grep -qi '^cross-origin-opener-policy: same-origin' <<<"$headers" || { echo "::error::no COOP header"; exit 1; }
           grep -qi '^cross-origin-embedder-policy: require-corp' <<<"$headers" || { echo "::error::no COEP header"; exit 1; }
-          curl -fsS https://xch.nyc/plotter/ | grep -q 'Browser Plotter' || { echo "::error::/plotter/ isn't the plotter"; exit 1; }
+          curl -fsS https://xch.nyc/plotter/ | grep -qF '<title>Chia PoS2 Browser Plotter</title>' || { echo "::error::/plotter/ isn't the plotter"; exit 1; }
           for f in pos2w32 pos2w64 pos2v; do
             ct=$(curl -fsS -o /dev/null -w '%{content_type}' "https://xch.nyc/plotter/wasm/$f.wasm")
             test "$ct" = "application/wasm" || { echo "::error::$f.wasm served as '$ct'"; exit 1; }
           done
           code=$(curl -s -o /dev/null -w '%{http_code}' -L https://xch.nyc/plotter)
           test "$code" = 200 || { echo "::error::/plotter returned $code"; exit 1; }
-      # The landing page Worker must keep the rest of the domain.
+      # The landing page Worker must keep the rest of the domain. Match the plotter's <title>,
+      # because the landing page lists the plotter by name.
       - name: Check the landing page wasn't captured
         run: |
           set -euo pipefail
           for url in https://xch.nyc/ https://www.xch.nyc/; do
-            if curl -fsSL "$url" | grep -q 'Browser Plotter'; then echo "::error::$url serves the plotter"; exit 1; fi
+            if curl -fsSL "$url" | grep -qF '<title>Chia PoS2 Browser Plotter</title>'; then echo "::error::$url serves the plotter"; exit 1; fi
           done
